@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Муринский язык — исключения + -ость</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0f1c;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            max-width: 750px;
+            width: 100%;
+            background: #010814dd;
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 28px 22px;
+            border: 1px solid #2f4a6e;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 1.9rem;
+            text-align: center;
+            color: #b296ff;
+        }
+        .sub {
+            text-align: center;
+            color: #889fc9;
+            font-size: 0.7rem;
+            margin-bottom: 24px;
+            border-bottom: 1px dashed #2a4468;
+            display: inline-block;
+            width: auto;
+        }
+        textarea {
+            width: 100%;
+            background: #020a18;
+            border: 2px solid #1f3c62;
+            border-radius: 24px;
+            padding: 16px;
+            color: #e3f0ff;
+            font-family: monospace;
+            font-size: 1rem;
+            resize: vertical;
+        }
+        textarea:focus {
+            border-color: #c28bff;
+            outline: none;
+        }
+        button {
+            background: #1d2d48;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 60px;
+            font-family: monospace;
+            font-weight: bold;
+            color: #fff6e5;
+            margin: 16px 10px 8px 0;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #304a70;
+            transform: scale(0.97);
+        }
+        .output {
+            background: #020a16;
+            border-radius: 28px;
+            padding: 20px;
+            margin-top: 22px;
+            border: 1px solid #2a4a72;
+            color: #daecff;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 1rem;
+        }
+        hr {
+            border-color: #1f355a;
+            margin: 15px 0;
+        }
+        .footer {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #657aa5;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>🗣️ МУРИНСКИЙ ГЕНЕРАТОР</h1>
+    <div style="text-align:center"><span class="sub">исключения → друн, сыр, эьо, кьо | все остальные → -ость</span></div>
+    <textarea id="inputText" rows="3" placeholder="Пример: Мой друг спросил, кто это сделал. Сын ушёл быстро."></textarea>
+    <div>
+        <button id="translateBtn">✨ ПЕРЕВЕСТИ В МУРИНО-ОСТЬ ✨</button>
+        <button id="clearBtn">🧹 ОЧИСТИТЬ</button>
+    </div>
+    <div class="output" id="output">
+        💬 здесь будет муринская речь...
+    </div>
+    <div class="footer">
+        ⚡ правило: друг→друн, сын→сыр, это→эьо, кто→кьо | остальные слова + ость
+    </div>
+</div>
+
+<script>
+    // Словарь исключений (полная замена)
+    const exceptions = {
+        "друг": "друн",
+        "друга": "друна",
+        "другу": "друну",
+        "другом": "друном",
+        "друге": "друне",
+        "сын": "сыр",
+        "сына": "сыра",
+        "сыну": "сыру",
+        "сыном": "сыром",
+        "сыне": "сыре",
+        "это": "эьо",
+        "этого": "эього",
+        "этому": "эьому",
+        "этим": "эьим",
+        "этом": "эьом",
+        "кто": "кьо",
+        "кого": "кього",
+        "кому": "кьому",
+        "кем": "кьем",
+        "ком": "кьом"
+    };
+    
+    // Список слов, которые НЕ трогаем (предлоги, союзы, частицы)
+    const skipWords = [
+        "и", "в", "во", "на", "с", "со", "к", "у", "о", "об", "под", "над", "за", "перед", "через",
+        "а", "но", "да", "или", "либо", "же", "бы", "не", "ни", "то", "вот", "ли", "разве", "неужели"
+    ];
+    
+    function toMurin(text) {
+        // Разбиваем на слова и знаки
+        const words = text.split(/(\s+|[.!?,;:])/);
+        
+        const result = words.map(word => {
+            // Пробелы и знаки препинания не трогаем
+            if (word.trim() === "" || /^[.!?,;:]+$/.test(word)) return word;
+            
+            const lowerWord = word.toLowerCase();
+            
+            // 1. Проверяем исключения
+            if (exceptions[lowerWord]) {
+                // Восстанавливаем регистр
+                let newWord = exceptions[lowerWord];
+                if (word[0] === word[0].toUpperCase()) {
+                    newWord = newWord.charAt(0).toUpperCase() + newWord.slice(1);
+                }
+                return newWord;
+            }
+            
+            // 2. Проверяем, нужно ли пропустить слово (предлоги, союзы)
+            if (skipWords.includes(lowerWord)) {
+                return word;
+            }
+            
+            // 3. Все остальные слова — добавляем -ость
+            let base = lowerWord;
+            
+            // Если слово уже заканчивается на гласную, убираем её перед -ость
+            if (base.endsWith("а") || base.endsWith("я") || base.endsWith("е") || 
+                base.endsWith("и") || base.endsWith("о") || base.endsWith("у") ||
+                base.endsWith("ы") || base.endsWith("ю")) {
+                base = base.slice(0, -1);
+            }
+            
+            let newWord = base + "ость";
+            
+            // Восстанавливаем регистр
+            if (word[0] === word[0].toUpperCase()) {
+                newWord = newWord.charAt(0).toUpperCase() + newWord.slice(1);
+            }
+            
+            return newWord;
+        });
+        
+        return result.join("");
+    }
+    
+    const inputArea = document.getElementById("inputText");
+    const outputDiv = document.getElementById("output");
+    const translateBtn = document.getElementById("translateBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    
+    translateBtn.addEventListener("click", () => {
+        let raw = inputArea.value;
+        if (!raw.trim()) {
+            outputDiv.innerHTML = "❗ напиши фразу, мурино ❗";
+            return;
+        }
+        let converted = toMurin(raw);
+        outputDiv.innerHTML = `🧩 МУРИНСКАЯ ВЕРСИЯ:<br> <span style="color:#bbdcff">${converted}</span>`;
+    });
+    
+    clearBtn.addEventListener("click", () => {
+        inputArea.value = "";
+        outputDiv.innerHTML = "💬 здесь будет муринская речь...";
+    });
+</script>
+</body>
+</html>
