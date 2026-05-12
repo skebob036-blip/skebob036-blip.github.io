@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>КОСМИЧЕСКАЯ ИМПЕРИЯ — ПРЕСТИЖ, МУЗЫКА, УДАЧА</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+        body {
+            background: radial-gradient(circle at 30% 20%, #0a1f1a, #010b0e);
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            padding: 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        /* звёздное небо */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(2px 2px at 20px 30px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(1px 1px at 70px 120px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            opacity: 0.2;
+            pointer-events: none;
+        }
+        .game {
+            max-width: 750px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            border-radius: 50px;
+            border: 2px solid gold;
+            padding: 22px 20px;
+            box-shadow: 0 0 35px rgba(255, 200, 0, 0.3);
+            text-align: center;
+            z-index: 2;
+        }
+        h1 { font-size: 1.7rem; background: linear-gradient(135deg, gold, #ffaa33); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 0 0 5px; }
+        .money-card { background: #030c12; border-radius: 40px; padding: 10px; margin: 10px 0; border: 1px solid #ffcc44; }
+        .money { font-size: 2.5rem; font-weight: bold; color: #ffefb9; text-shadow: 0 0 6px gold; }
+        button {
+            background: #1f3a2f; border: none; font-size: 0.9rem; font-weight: bold; padding: 8px 16px;
+            border-radius: 50px; font-family: monospace; cursor: pointer; margin: 5px; transition: 0.07s;
+            color: #f9e2a1; border: 1px solid #cdb26a;
+        }
+        button:active { transform: scale(0.96); }
+        .earn { background: goldenrod; color: black; font-size: 1.8rem; padding: 14px; width: 90%; transition: 0.05s; }
+        .section { background: #031016; border-radius: 40px; padding: 12px; margin: 14px 0; }
+        .upgrade-item { display: flex; justify-content: space-between; align-items: center; background: #10261f; margin: 6px 0; padding: 5px 15px; border-radius: 50px; flex-wrap: wrap; gap: 6px; }
+        .location-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .loc-btn { background: #1f2e2b; font-size: 0.8rem; }
+        .active-loc { background: #ad7f2e; color: black; }
+        .progress { background: #2c3e2b; border-radius: 40px; height: 12px; margin: 8px 0; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: gold; }
+        .footer { font-size: 0.65rem; margin-top: 12px; color: #88aa9f; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 999; }
+        .modal-content { background: #031a1f; border-radius: 40px; padding: 24px; max-width: 300px; text-align: center; border: 2px solid gold; }
+        .music-btn { position: fixed; bottom: 20px; right: 20px; background: #2c2f2a; border-radius: 50%; width: 48px; height: 48px; font-size: 1.4rem; z-index: 99; }
+        .luck-highlight { background: #2a7f2a !important; box-shadow: 0 0 12px #0f0; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .spin-animation { animation: spin 1s linear infinite; display: inline-block; }
+    </style>
+</head>
+<body>
+<div class="game">
+    <h1>💫 КОСМИЧЕСКАЯ ИМПЕРИЯ 💫</h1>
+    <div class="money-card">
+        <div>💰 КАПИТАЛ</div>
+        <div class="money" id="moneyDisplay">0</div>
+        <div>⭐ ПРЕСТИЖ: <span id="prestigePoints">0</span> | МНОЖИТЕЛЬ: <span id="globalMult">1</span>x</div>
+    </div>
+
+    <button class="earn" id="earnBtn">🏭 ЗАРАБОТАТЬ</button>
+
+    <div class="section">
+        <div>🍀 УДАЧА (каждые 15 мин) <span id="luckIcon">🍀</span></div>
+        <button id="luckBtn">ПОЛУЧИТЬ БОНУС</button>
+        <div id="luckTimer"></div>
+    </div>
+
+    <div class="section">
+        <div>🌍 ЛОКАЦИИ (множитель)</div>
+        <div class="location-buttons" id="locationButtons"></div>
+        <div class="progress"><div class="progress-fill" id="locProgress"></div></div>
+    </div>
+
+    <div class="section">
+        <div>🛒 УЛУЧШЕНИЯ (от дешёвых к дорогим)</div>
+        <div id="upgradesList"></div>
+        <button id="hireManagerBtn">👔 НАНЯТЬ МЕНЕДЖЕРА</button>
+        <div>💤 ПАССИВ/СЕК: +<span id="passiveIncome">0</span>₽</div>
+    </div>
+
+    <div class="section">
+        <div>⭐ МАГАЗИН ПРЕСТИЖА</div>
+        <div id="prestigeShop"></div>
+        <button id="resetPrestigeBtn">🌀 ПЕРЕРОДИТЬСЯ (1 млн ₽)</button>
+    </div>
+    <div class="footer">🏆 достижения · 🔥 улучшения дорожают на 5₽ · ✨ бонусы удачи</div>
+</div>
+<button id="musicToggle" class="music-btn">🎵</button>
+<div id="prestigeModal" class="modal"><div class="modal-content"><h3>ПЕРЕРОЖДЕНИЕ</h3><p>Вы потеряете: деньги, улучшения, локации.<br>➜ НАВСЕГДА получите x1.5 к клику!</p><button id="confirmPrestige">ДА</button><button id="cancelPrestige">НЕТ</button></div></div>
+<audio id="bgMusic" loop src="muzon.mp3" preload="auto"></audio>
+
+<script>
+// ========== ДАННЫЕ ==========
+let money = 100, prestige = 0, globalMult = 1;
+let skill = { lvl:0, cost:20 }, conn = { lvl:0, cost:20 }, auto = { lvl:0, cost:20 }, manager = { lvl:0, cost:50 };
+let crypto = { lvl:0, cost:300, lastBonus:0 }, investor = { lvl:0, cost:500 }, luckBoost = { lvl:0, cost:400 };
+let currentLoc = "apartment";
+let totalClicks=0, totalUpgrades=0, maxMoney=100, perkClick=0, perkPassive=0;
+let clickBonus=1, bonusEnd=0, lastLuck=parseInt(localStorage.getItem("lastLuck"))||0;
+let ach1000=false, ach10up=false, ach10k=false, achManager=false;
+const locations = { apartment:{name:"🏠 КВАРТИРА", mult:1, cost:0, desc:"старт"}, office:{name:"🏢 ОФИС", mult:1.8, cost:5000, desc:"×1.8"}, factory:{name:"🏭 ЗАВОД", mult:3, cost:20000, desc:"×3"} };
+
+function save() {
+    localStorage.setItem("money",money); localStorage.setItem("prestige",prestige); localStorage.setItem("globalMult",globalMult);
+    localStorage.setItem("skillLvl",skill.lvl); localStorage.setItem("skillCost",skill.cost);
+    localStorage.setItem("connLvl",conn.lvl); localStorage.setItem("connCost",conn.cost);
+    localStorage.setItem("autoLvl",auto.lvl); localStorage.setItem("autoCost",auto.cost);
+    localStorage.setItem("managerLvl",manager.lvl); localStorage.setItem("managerCost",manager.cost);
+    localStorage.setItem("cryptoLvl",crypto.lvl); localStorage.setItem("investorLvl",investor.lvl); localStorage.setItem("luckBoostLvl",luckBoost.lvl);
+    localStorage.setItem("loc",currentLoc); localStorage.setItem("totalClicks",totalClicks); localStorage.setItem("totalUpgrades",totalUpgrades);
+    localStorage.setItem("maxMoney",maxMoney); localStorage.setItem("perkClick",perkClick); localStorage.setItem("perkPassive",perkPassive);
+    localStorage.setItem("lastLuck",lastLuck);
+    localStorage.setItem("ach1000",ach1000); localStorage.setItem("ach10up",ach10up); localStorage.setItem("ach10k",ach10k); localStorage.setItem("achManager",achManager);
+}
+function load() {
+    money=parseFloat(localStorage.getItem("money"))||100; prestige=parseInt(localStorage.getItem("prestige"))||0; globalMult=parseFloat(localStorage.getItem("globalMult"))||1;
+    skill.lvl=parseInt(localStorage.getItem("skillLvl"))||0; skill.cost=parseInt(localStorage.getItem("skillCost"))||20;
+    conn.lvl=parseInt(localStorage.getItem("connLvl"))||0; conn.cost=parseInt(localStorage.getItem("connCost"))||20;
+    auto.lvl=parseInt(localStorage.getItem("autoLvl"))||0; auto.cost=parseInt(localStorage.getItem("autoCost"))||20;
+    manager.lvl=parseInt(localStorage.getItem("managerLvl"))||0; manager.cost=parseInt(localStorage.getItem("managerCost"))||50;
+    crypto.lvl=parseInt(localStorage.getItem("cryptoLvl"))||0; investor.lvl=parseInt(localStorage.getItem("investorLvl"))||0; luckBoost.lvl=parseInt(localStorage.getItem("luckBoostLvl"))||0;
+    currentLoc=localStorage.getItem("loc")||"apartment"; totalClicks=parseInt(localStorage.getItem("totalClicks"))||0; totalUpgrades=parseInt(localStorage.getItem("totalUpgrades"))||0;
+    maxMoney=parseFloat(localStorage.getItem("maxMoney"))||100; perkClick=parseInt(localStorage.getItem("perkClick"))||0; perkPassive=parseInt(localStorage.getItem("perkPassive"))||0;
+    lastLuck=parseInt(localStorage.getItem("lastLuck"))||0;
+    ach1000=localStorage.getItem("ach1000")==="true"; ach10up=localStorage.getItem("ach10up")==="true"; ach10k=localStorage.getItem("ach10k")==="true"; achManager=localStorage.getItem("achManager")==="true";
+    if(money>maxMoney) maxMoney=money;
+}
+function format(v){ if(v>=1e6) return (v/1e6).toFixed(1)+"M"; if(v>=1e3) return (v/1e3).toFixed(1)+"K"; return Math.floor(v); }
+function getClickIncome(){
+    let base=10+perkClick+skill.lvl*0.5+conn.lvl*0.8+auto.lvl*0.3;
+    let mult=locations[currentLoc].mult * (clickBonus) * globalMult;
+    return Math.floor(base*mult);
+}
+function updateUI(){
+    document.getElementById("moneyDisplay").innerText=format(money); document.getElementById("prestigePoints").innerText=prestige; document.getElementById("globalMult").innerText=globalMult;
+    let pass=(manager.lvl*10)+perkPassive; if(investor.lvl>0) pass*=2; document.getElementById("passiveIncome").innerText=pass;
+    let upDiv=document.getElementById("upgradesList");
+    let upgradesArr=[];
+    if(skill.cost) upgradesArr.push({name:"📚 КАЧ", lvl:skill.lvl, cost:skill.cost, type:"skill", desc:"+0.5/клик"});
+    if(conn.cost) upgradesArr.push({name:"🤝 СВЯЗИ", lvl:conn.lvl, cost:conn.cost, type:"conn", desc:"+0.8/клик"});
+    if(auto.cost) upgradesArr.push({name:"⚙️ АВТОКЛИКЕР", lvl:auto.lvl, cost:auto.cost, type:"auto", desc:"+0.3/клик"});
+    if(crypto.cost) upgradesArr.push({name:"🪙 КРИПТО-КОШЕЛЁК", lvl:crypto.lvl, cost:crypto.cost, type:"crypto", desc:"бонус раз в 30 мин"});
+    if(investor.cost) upgradesArr.push({name:"📈 ИНВЕСТОР", lvl:investor.lvl, cost:investor.cost, type:"investor", desc:"×2 к пассиву"});
+    if(luckBoost.cost) upgradesArr.push({name:"✨ УСИЛЕНИЕ УДАЧИ", lvl:luckBoost.lvl, cost:luckBoost.cost, type:"luck", desc:"x3 бонус"});
+    upgradesArr.sort((a,b)=>a.cost-b.cost);
+    upDiv.innerHTML=upgradesArr.map(u=>`<div class="upgrade-item"><span>${u.name} lvl${u.lvl} (${u.desc})</span><button onclick="buyUpg('${u.type}')">${format(u.cost)}₽</button></div>`).join("");
+    let locDiv=document.getElementById("locationButtons"); locDiv.innerHTML="";
+    for(let [k,v] of Object.entries(locations)){
+        let btn=document.createElement("button"); btn.innerText=`${v.name} ${v.cost?`🔓${format(v.cost)}₽`:""}`; btn.classList.add("loc-btn");
+        if(currentLoc===k) btn.classList.add("active-loc");
+        btn.onclick=()=>changeLoc(k);
+        locDiv.appendChild(btn);
+    }
+    let progress=0;
+    if(currentLoc==="apartment") progress=Math.min(100,(money/5000)*100);
+    else if(currentLoc==="office") progress=Math.min(100,(money/20000)*100);
+    else progress=100;
+    document.getElementById("locProgress").style.width=progress+"%";
+    let shopDiv=document.getElementById("prestigeShop");
+    shopDiv.innerHTML=`<div class="upgrade-item"><span>⭐ +5 к клику (навсегда)</span><button onclick="buyPrestige('click')">10 престижа</button></div>
+                       <div class="upgrade-item"><span>⭐ +10 пассив/сек (навсегда)</span><button onclick="buyPrestige('passive')">15 престижа</button></div>`;
+    let earnBtn=document.getElementById("earnBtn"); earnBtn.style.background=ach1000?"#d4af37":"goldenrod";
+}
+function earn(e){
+    let inc=getClickIncome(); money+=inc; totalClicks++; if(money>maxMoney) maxMoney=money; save(); updateUI();
+    let rect=e.target.getBoundingClientRect(); let fly=document.createElement("div");
+    fly.innerText=`+${inc}💰`; fly.style.position="fixed"; fly.style.left=(rect.left+rect.width/2)+"px"; fly.style.top=(rect.top+rect.height/2)+"px";
+    fly.style.color="gold"; fly.style.fontWeight="bold"; fly.style.pointerEvents="none";
+    document.body.appendChild(fly); setTimeout(()=>fly.remove(),500);
+    checkAchievements();
+}
+function buyUpg(type){
+    let obj=null; let cost=0;
+    if(type==="skill"){ obj=skill; cost=skill.cost; }
+    else if(type==="conn"){ obj=conn; cost=conn.cost; }
+    else if(type==="auto"){ obj=auto; cost=auto.cost; }
+    else if(type==="crypto"){ obj=crypto; cost=crypto.cost; }
+    else if(type==="investor"){ obj=investor; cost=investor.cost; }
+    else if(type==="luck"){ obj=luckBoost; cost=luckBoost.cost; }
+    if(money>=cost){ money-=cost; obj.lvl++; obj.cost=Math.floor(obj.cost*1.5); totalUpgrades++; save(); updateUI(); checkAchievements();}
+    else alert("не хватает денег");
+}
+function hireM(){ if(money>=manager.cost){ money-=manager.cost; manager.lvl++; manager.cost=50+manager.lvl*30; save(); updateUI(); checkAchievements();} else alert("не хватает денег");}
+function changeLoc(loc){ let need=locations[loc].cost; if(money>=need){ if(need) money-=need; currentLoc=loc; save(); updateUI();} else alert(`нужно ${format(need)}₽`);}
+function buyPrestige(t){ if(t==="click" && prestige>=10){ prestige-=10; perkClick+=5; globalMult=1+(prestige*0.02); save(); updateUI(); alert("+5 к клику");}
+else if(t==="passive" && prestige>=15){ prestige-=15; perkPassive+=10; globalMult=1+(prestige*0.02); save(); updateUI(); alert("+10 пассив");} else alert("не хватает престижа");}
+function resetPrestigeModal(){ if(money>=1e6){ document.getElementById("prestigeModal").style.display="flex";} else alert("нужно 1.000.000₽");}
+function confirmPrestige(){ let earned=Math.floor(money/1e6); prestige+=earned; globalMult=1+(prestige*0.02); money=100; skill={lvl:0,cost:20}; conn={lvl:0,cost:20}; auto={lvl:0,cost:20}; manager={lvl:0,cost:50}; crypto={lvl:0,cost:300}; investor={lvl:0,cost:500}; luckBoost={lvl:0,cost:400}; currentLoc="apartment"; totalClicks=0; totalUpgrades=0; maxMoney=100; perkClick=0; perkPassive=0; clickBonus=1; bonusEnd=0; ach1000=false; ach10up=false; ach10k=false; achManager=false; save(); updateUI(); document.getElementById("prestigeModal").style.display="none"; alert(`перерождение! +${earned} престижа`);}
+function cancelPrestige(){ document.getElementById("prestigeModal").style.display="none";}
+function checkAchievements(){
+    let changed=false;
+    if(!ach1000 && totalClicks>=1000){ ach1000=true; money+=500; changed=true; alert("🏆 1000 кликов! Кнопка стала золотой");}
+    if(!ach10up && totalUpgrades>=10){ ach10up=true; money+=1000; changed=true; alert("🏆 10 улучшений! +1000₽");}
+    if(!ach10k && maxMoney>=10000){ ach10k=true; clickBonus=2; bonusEnd=Date.now()+30000; setTimeout(()=>{ if(Date.now()>=bonusEnd){ clickBonus=1; updateUI();}},30000); changed=true; alert("🏆 10000 капитала! x2 клик на 30 сек");}
+    if(!achManager && manager.lvl>=1){ achManager=true; perkPassive+=5; changed=true; alert("🏆 первый менеджер! +5 к пассиву");}
+    if(changed){ save(); updateUI();}
+}
+async function luckBonus(){
+    let now=Date.now(); let remain=15*60*1000-(now-lastLuck);
+    if(remain>0){ alert("бонус через "+Math.floor(remain/60000)+":"+Math.floor((remain%60000)/1000)); return; }
+    lastLuck=now; localStorage.setItem("lastLuck",lastLuck);
+    let r=Math.random(), bonus=0;
+    if(r<0.4) bonus=Math.floor(Math.random()*300)+100;
+    else if(r<0.7) bonus=Math.floor(Math.random()*200)+50;
+    else if(r<0.85){ clickBonus=2; bonusEnd=Date.now()+10000; setTimeout(()=>{ if(Date.now()>=bonusEnd){ clickBonus=1; updateUI();}},10000); alert("x2 клик на 10 секунд"); save(); updateUI(); return; }
+    else{ let rand=Math.floor(Math.random()*3); if(rand===0) skill.lvl++; else if(rand===1) conn.lvl++; else auto.lvl++; alert("бесплатное улучшение!"); save(); updateUI(); return; }
+    if(luckBoost.lvl>0) bonus*=3;
+    money+=bonus; save(); updateUI(); alert(`🍀 бонус: +${bonus}₽`);
+}
+function updateLuckTimer(){
+    let remain=15*60*1000-(Date.now()-lastLuck);
+    let luckBtn=document.getElementById("luckBtn"); let luckIcon=document.getElementById("luckIcon");
+    if(remain<=0){ luckBtn.classList.add("luck-highlight"); luckIcon.classList.add("spin-animation"); document.getElementById("luckTimer").innerText="ГОТОВО!"; }
+    else{ luckBtn.classList.remove("luck-highlight"); luckIcon.classList.remove("spin-animation"); document.getElementById("luckTimer").innerText=`${Math.floor(remain/60000)}:${Math.floor((remain%60000)/1000)}`; }
+}
+setInterval(()=>{ if(manager.lvl>0){ let inc=(manager.lvl*10)+perkPassive; if(investor.lvl>0) inc*=2; money+=inc; save(); updateUI();}},1000);
+setInterval(updateLuckTimer,1000);
+setInterval(()=>{ if(crypto.lvl>0 && Date.now()-crypto.lastBonus>30*60*1000){ crypto.lastBonus=Date.now(); let gain=Math.floor(Math.random()*91)+10; if(luckBoost.lvl>0) gain*=3; money+=gain; save(); updateUI(); alert(`🪙 крипто-бонус: +${gain}₽`);}},60000);
+window.onload=()=>{ load(); updateUI(); document.getElementById("earnBtn").onclick=earn; document.getElementById("hireManagerBtn").onclick=hireM; document.getElementById("resetPrestigeBtn").onclick=resetPrestigeModal; document.getElementById("luckBtn").onclick=luckBonus; document.getElementById("confirmPrestige").onclick=confirmPrestige; document.getElementById("cancelPrestige").onclick=cancelPrestige; let audio=document.getElementById("bgMusic"); audio.volume=0.2; let musicOn=true; document.getElementById("musicToggle").onclick=()=>{ if(musicOn){ audio.pause(); musicOn=false;} else{ audio.play(); musicOn=true;}}; audio.play(); };
+function buyUpg(type){ let obj=null, cost=0; if(type==="skill"){ obj=skill; cost=skill.cost; } else if(type==="conn"){ obj=conn; cost=conn.cost; } else if(type==="auto"){ obj=auto; cost=auto.cost; } else if(type==="crypto"){ obj=crypto; cost=crypto.cost; } else if(type==="investor"){ obj=investor; cost=investor.cost; } else if(type==="luck"){ obj=luckBoost; cost=luckBoost.cost; } if(money>=cost){ money-=cost; obj.lvl++; if(type!=="crypto") obj.cost=Math.floor(obj.cost*1.5); totalUpgrades++; save(); updateUI(); checkAchievements();} else alert("не хватает денег");}
+</script>
+</body>
+</html>
