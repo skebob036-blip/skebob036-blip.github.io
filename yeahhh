@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Arcade Box</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #1f2128;
+    --surface-hover: #2a2d36;
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --text: #f3f4f6;
+    --text-muted: #8b8d98;
+    --accent: #fbbf24;
+  }
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
+
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 10;
+  }
+  #hud .score { color: var(--text); font-size: 18px; font-weight: 800; }
+  #hud .powerup-indicator { 
+    position: absolute; 
+    top: 60px; left: 20px; 
+    font-size: 12px; 
+    background: rgba(99, 102, 241, 0.2); 
+    border: 1px solid var(--primary);
+    padding: 6px 12px; 
+    border-radius: 8px; 
+    color: var(--primary);
+    font-weight: 700;
+    display: none;
+  }
+  #hud .powerup-indicator.active { display: block; }
+
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    background: var(--bg);
+  }
+
+  /* --- МЕНЮ --- */
+  #menu {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+  #menu.hidden { opacity: 0; pointer-events: none; }
+
+  .menu-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  h1 { 
+    font-size: 36px; 
+    font-weight: 800; 
+    letter-spacing: -1px; 
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, #fff, #8b8d98);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { 
+    color: var(--text-muted); 
+    font-size: 14px; 
+    font-weight: 500; 
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .game-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    max-width: 380px;
+  }
+
+  .btn {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.03);
+    border-radius: 16px;
+    padding: 24px 16px;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    transition: all 0.15s ease;
+  }
+  .btn:active { 
+    transform: scale(0.96); 
+    background: var(--primary); 
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+  }
+  .btn .icon { font-size: 28px; }
+
+  /* Кредиты */
+  .credits {
+    position: absolute;
+    bottom: 24px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .credits .name {
+    color: var(--text);
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .credits a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    display: block;
+  }
+
+  /* --- ЭКРАН ПРОИГРЫША --- */
+  #gameover {
+    position: absolute;
+    inset: 0;
+    background: rgba(11, 12, 16, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+    opacity: 1;
+    transition: opacity 0.2s;
+  }
+  #gameover.hidden { opacity: 0; pointer-events: none; }
+  
+  .go-card {
+    background: var(--surface);
+    padding: 32px;
+    border-radius: 24px;
+    text-align: center;
+    width: 90%;
+    max-width: 320px;
+    border: 1px solid rgba(255,255,255,0.03);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .go-title { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+  .go-score { color: var(--text-muted); font-size: 15px; margin-bottom: 28px; }
+  .go-score span { color: var(--primary); font-weight: 800; font-size: 22px; display: block; margin-top: 8px; }
+  
+  .btn-primary { 
+    background: var(--primary); border: none; padding: 16px; border-radius: 12px; 
+    width: 100%; color: white; font-size: 16px; font-weight: 600; margin-bottom: 10px; 
+    cursor: pointer; transition: background 0.15s;
+  }
+  .btn-primary:active { background: var(--primary-hover); }
+  .btn-secondary { 
+    background: transparent; border: 1px solid var(--surface-hover); padding: 16px; 
+    border-radius: 12px; width: 100%; color: var(--text-muted); font-size: 16px; 
+    font-weight: 600; cursor: pointer; transition: background 0.15s;
+  }
+  .btn-secondary:active { background: var(--surface-hover); }
+
+  /* D-Pad */
+  #dpad {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(3, 64px);
+    gap: 8px;
+    z-index: 15;
+  }
+  #dpad.active { display: grid; }
+  .dpad-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    color: var(--text);
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .dpad-btn:active { background: var(--primary); border-color: var(--primary); }
+  .dpad-up { grid-column: 2; grid-row: 1; }
+  .dpad-left { grid-column: 1; grid-row: 2; }
+  .dpad-right { grid-column: 3; grid-row: 2; }
+  .dpad-down { grid-column: 2; grid-row: 3; }
+</style>
+</head>
+<body>
+
+  <div id="hud" class="hidden">
+    <div>СЧЕТ: <br><span class="score" id="scoreVal">0</span><br><span id="powerupIndicator" class="powerup-indicator"></span></div>
+    <div style="text-align:right;">РЕКОРД: <br><span class="score" id="bestVal">0</span></div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="dpad">
+    <div class="dpad-btn dpad-up" data-dir="up">▲</div>
+    <div class="dpad-btn dpad-left" data-dir="left">◀</div>
+    <div class="dpad-btn dpad-right" data-dir="right">▶</div>
+    <div class="dpad-btn dpad-down" data-dir="down">▼</div>
+  </div>
+
+  <div id="menu">
+    <div class="menu-header">
+      <h1>Arcade Box</h1>
+      <div class="subtitle">Выбирай и играй</div>
+    </div>
+    <div class="game-grid">
+      <button class="btn" data-game="snake"><span class="icon">🐍</span> Snake</button>
+      <button class="btn" data-game="flappy"><span class="icon">🐦</span> Flappy</button>
+      <button class="btn" data-game="breakout"><span class="icon">🧱</span> Breakout</button>
+      <button class="btn" data-game="shooter"><span class="icon">🚀</span> Space</button>
+    </div>
+
+    <div class="credits">
+      <div class="name">Создатель шедевра: Артём</div>
+      <a href="https://tiktok.com/@holywar000" target="_blank">TikTok: @holywar000</a>
+      <a href="https://t.me/woowoops" target="_blank">Telegram: @woowoops</a>
+    </div>
+  </div>
+
+  <div id="gameover" class="hidden">
+    <div class="go-card">
+      <div class="go-title" id="goTitle">Игра окончена</div>
+      <div class="go-score">Твой счет: <span id="goScore">0</span></div>
+      <button class="btn-primary" id="btnRestart">Играть снова</button>
+      <button class="btn-secondary" id="btnMenu">В меню</button>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = window.innerWidth;
+let H = window.innerHeight;
+const DPR = window.devicePixelRatio || 1;
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.scale(DPR, DPR);
+  if (currentGame && currentGame.resize) currentGame.resize();
+}
+window.addEventListener('resize', resize);
+
+// ============ АУДИО И МУЗЫКА ============
+let actx = null;
+let musicInterval = null;
+let musicPlaying = false;
+let musicStep = 0;
+
+const melody = [
+  261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63, 196.00,
+  220.00, 261.63, 329.63, 440.00, 329.63, 261.63, 220.00, 196.00
+];
+
+function initAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC();
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+
+function playTone(freq, type = 'square', dur = 0.1, vol = 0.05) {
+  if (!actx) return;
+  try {
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, actx.currentTime);
+    gain.gain.setValueAtTime(vol, actx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(actx.destination);
+    osc.start();
+    osc.stop(actx.currentTime + dur);
+  } catch(e) {}
+}
+
+function startMusic() {
+  if (!actx || musicPlaying) return;
+  musicPlaying = true;
+  musicStep = 0;
+  musicInterval = setInterval(() => {
+    if (!musicPlaying) return;
+    const note = melody[musicStep % melody.length];
+    playTone(note, 'triangle', 0.2, 0.02);
+    if (musicStep % 2 === 0) playTone(note/2, 'sine', 0.4, 0.03);
+    musicStep++;
+  }, 250);
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  if (musicInterval) clearInterval(musicInterval);
+}
+
+const sfx = {
+  eat: () => playTone(800, 'sine', 0.05, 0.1),
+  die: () => playTone(150, 'sawtooth', 0.3, 0.1),
+  jump: () => playTone(600, 'triangle', 0.05, 0.1),
+  hit: () => playTone(400, 'square', 0.05, 0.1),
+  score: () => playTone(1000, 'sine', 0.1, 0.1),
+  powerup: () => { playTone(800, 'sine', 0.1); setTimeout(()=>playTone(1200, 'sine', 0.15), 50); }
+};
+
+// ============ ВВОД ============
+const input = {
+  keys: {},
+  taps: [],
+  swipes: [],
+  dirs: [],
+  isPointerDown: false,
+  pointerX: 0,
+  keydown(e) {
+    input.keys[e.code] = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  },
+  keyup(e) { input.keys[e.code] = false; },
+  clear() { input.keys = {}; input.taps = []; input.swipes = []; input.dirs = []; input.isPointerDown = false; },
+  consume() {
+    const t = input.taps; const s = input.swipes; const d = input.dirs;
+    input.taps = []; input.swipes = []; input.dirs = [];
+    return { taps: t, swipes: s, dirs: d };
+  }
+};
+window.addEventListener('keydown', input.keydown);
+window.addEventListener('keyup', input.keyup);
+
+let touchStart = null;
+
+canvas.addEventListener('pointerdown', e => {
+  input.isPointerDown = true;
+  input.pointerX = e.clientX;
+  touchStart = { x: e.clientX, y: e.clientY };
+  input.taps.push({ x: e.clientX, y: e.clientY });
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (input.isPointerDown) {
+    input.pointerX = e.clientX;
+  }
+});
+
+canvas.addEventListener('pointerup', e => {
+  input.isPointerDown = false;
+  if (touchStart) {
+    const dx = e.clientX - touchStart.x;
+    const dy = e.clientY - touchStart.y;
+    if (Math.hypot(dx, dy) > 30) {
+      if (Math.abs(dx) > Math.abs(dy)) input.swipes.push({ dx: Math.sign(dx), dy: 0 });
+      else input.swipes.push({ dx: 0, dy: Math.sign(dy) });
+    }
+  }
+  touchStart = null;
+});
+
+canvas.addEventListener('pointercancel', () => {
+  input.isPointerDown = false;
+});
+
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    input.dirs.push(btn.dataset.dir);
+  });
+});
+
+function getBest(game) { return parseInt(localStorage.getItem('arcade_best_' + game) || '0'); }
+function setBest(game, score) { if (score > getBest(game)) localStorage.setItem('arcade_best_' + game, score); }
+
+// ============ ИГРА: ЗМЕЙКА ============
+class SnakeGame {
+  constructor() {
+    this.name = 'snake';
+    this.resize();
+    this.reset();
+  }
+  resize() {
+    const padding = 40;
+    const maxSize = Math.min(W - padding, H - 200);
+    this.cellSize = Math.floor(maxSize / 20);
+    this.cols = 20;
+    this.rows = 20;
+    this.offsetX = (W - this.cols * this.cellSize) / 2;
+    this.offsetY = (H - this.rows * this.cellSize) / 2 - 30;
+  }
+  reset() {
+    this.snake = [{x: 10, y: 10}, {x: 9, y: 10}, {x: 8, y: 10}];
+    this.dir = {x: 1, y: 0};
+    this.nextDir = {x: 1, y: 0};
+    this.food = this.spawnFood();
+    this.score = 0;
+    this.tick = 0;
+    this.speed = 0.15;
+  }
+  spawnFood() {
+    let tries = 0;
+    while(tries < 1000) {
+      const f = { x: Math.floor(Math.random() * this.cols), y: Math.floor(Math.random() * this.rows) };
+      if (!this.snake.some(s => s.x === f.x && s.y === f.y)) return f;
+      tries++;
+    }
+    return {x: 5, y: 5};
+  }
+  update(dt) {
+    this.tick += dt;
+    const { swipes, dirs } = input.consume();
+    
+    let nd = null;
+    if (input.keys['ArrowUp'] || input.keys['KeyW']) nd = {x: 0, y: -1};
+    if (input.keys['ArrowDown'] || input.keys['KeyS']) nd = {x: 0, y: 1};
+    if (input.keys['ArrowLeft'] || input.keys['KeyA']) nd = {x: -1, y: 0};
+    if (input.keys['ArrowRight'] || input.keys['KeyD']) nd = {x: 1, y: 0};
+    if (swipes.length) nd = swipes[swipes.length - 1];
+    
+    if (dirs.length) {
+      const d = dirs[dirs.length - 1];
+      if (d === 'up') nd = {x: 0, y: -1};
+      if (d === 'down') nd = {x: 0, y: 1};
+      if (d === 'left') nd = {x: -1, y: 0};
+      if (d === 'right') nd = {x: 1, y: 0};
+    }
+    
+    if (nd && !(nd.x === -this.dir.x && nd.y === -this.dir.y)) this.nextDir = nd;
+
+    if (this.tick < this.speed) return;
+    this.tick = 0;
+    this.dir = this.nextDir;
+
+    const head = { x: this.snake[0].x + this.dir.x, y: this.snake[0].y + this.dir.y };
+
+    if (head.x < 0 || head.x >= this.cols || head.y < 0 || head.y >= this.rows || this.snake.some(s => s.x === head.x && s.y === head.y)) {
+      sfx.die();
+      gameOver(this.score, this.name);
+      return;
+    }
+
+    this.snake.unshift(head);
+    if (head.x === this.food.x && head.y === this.food.y) {
+      this.score += 10;
+      sfx.eat();
+      this.food = this.spawnFood();
+      if (this.speed > 0.06) this.speed -= 0.005;
+    } else {
+      this.snake.pop();
+    }
+  }
+  render() {
+    ctx.fillStyle = '#0b0c10';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= this.cols; i++) {
+      ctx.beginPath(); ctx.moveTo(this.offsetX + i*this.cellSize, this.offsetY); ctx.lineTo(this.offsetX + i*this.cellSize, this.offsetY + this.rows*this.cellSize); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(this.offsetX, this.offsetY + i*this.cellSize); ctx.lineTo(this.offsetX + this.cols*this.cellSize, this.offsetY + i*this.cellSize); ctx.stroke();
+    }
+
+    const fx = this.offsetX + (this.food.x + 0.5) * this.cellSize;
+    const fy = this.offsetY + (this.food.y + 0.5) * this.cellSize;
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(fx, fy, this.cellSize * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.ellipse(fx, fy - this.cellSize * 0.45, this.cellSize * 0.15, this.cellSize * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    this.snake.forEach((s, i) => {
+      ctx.fillStyle = i === 0 ? '#818cf8' : '#4f46e5';
+      const pad = this.cellSize * 0.1;
+      ctx.beginPath();
+      ctx.roundRect(
+        this.offsetX + s.x * this.cellSize + pad, 
+        this.offsetY + s.y * this.cellSize + pad, 
+        this.cellSize - pad*2, 
+        this.cellSize - pad*2, 
+        4
+      );
+      ctx.fill();
+    });
+  }
+}
+
+// ============ ИГРА: FLAPPY ============
+class FlappyGame {
+  constructor() {
+    this.name = 'flappy';
+    this.resize();
+    this.reset();
+  }
+  resize() {
+    this.bird = this.bird || { x: W * 0.3, y: H * 0.5, vy: 0, r: 14 };
+    this.bird.x = W * 0.3;
+  }
+  reset() {
+    this.bird = { x: W * 0.3, y: H * 0.5, vy: 0, r: 14 };
+    this.pipes = [];
+    this.spawnT = 0;
+    this.score = 0;
+    this.started = false;
+  }
+  update(dt) {
+    const { taps, swipes } = input.consume();
+    if (taps.length || input.keys['Space'] || input.keys['ArrowUp'] || swipes.length) {
+      if (!this.started) this.started = true;
+      this.bird.vy = -380;
+      sfx.jump();
+      input.keys['Space'] = false;
+      input.keys['ArrowUp'] = false;
+    }
+    if (!this.started) return;
+
+    this.bird.vy += 1200 * dt;
+    this.bird.y += this.bird.vy * dt;
+
+    if (this.bird.y + this.bird.r > H || this.bird.y - this.bird.r < 0) {
+      sfx.die();
+      return gameOver(this.score, this.name);
+    }
+
+    this.spawnT += dt;
+    if (this.spawnT > 1.5) {
+      this.spawnT = 0;
+      const gapY = Math.random() * (H - 300) + 150;
+      this.pipes.push({ x: W, gapY, passed: false });
+    }
+
+    for (let i = this.pipes.length - 1; i >= 0; i--) {
+      const p = this.pipes[i];
+      p.x -= 220 * dt;
+      
+      const pw = 60;
+      if (this.bird.x + this.bird.r > p.x && this.bird.x - this.bird.r < p.x + pw) {
+        if (this.bird.y - this.bird.r < p.gapY - 100 || this.bird.y + this.bird.r > p.gapY + 100) {
+          sfx.die();
+          return gameOver(this.score, this.name);
+        }
+      }
+
+      if (!p.passed && p.x + pw < this.bird.x) {
+        p.passed = true;
+        this.score++;
+        sfx.score();
+      }
+      if (p.x + pw < 0) this.pipes.splice(i, 1);
+    }
+  }
+  render() {
+    ctx.fillStyle = '#0b0c10';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#10b981';
+    this.pipes.forEach(p => {
+      ctx.fillRect(p.x, 0, 60, p.gapY - 100);
+      ctx.fillRect(p.x, p.gapY + 100, 60, H - p.gapY - 100);
+    });
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(this.bird.x, this.bird.y, this.bird.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ============ ИГРА: BREAKOUT ============
+class BreakoutGame {
+  constructor() {
+    this.name = 'breakout';
+    this.resize();
+    this.reset();
+  }
+  resize() {
+    if (!this.paddle) this.paddle = { w: 110, h: 14, x: W/2, y: H - 80 };
+    this.paddle.y = H - 80;
+    this.buildBricks();
+  }
+  buildBricks() {
+    this.bricks = [];
+    const rows = 5;
+    const cols = Math.min(8, Math.floor(W / 60));
+    const bw = (W - 40) / cols;
+    const bh = 24;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        this.bricks.push({
+          x: 20 + c * bw, y: 100 + r * bh, w: bw - 4, h: bh - 4, alive: true,
+          color: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'][r]
+        });
+      }
+    }
+  }
+  reset() {
+    this.paddle = { w: 110, h: 14, x: W/2, y: H - 80 };
+    this.ball = { x: W/2, y: H/2, r: 8, vx: 250, vy: -350 };
+    this.score = 0;
+    this.buildBricks();
+  }
+  update(dt) {
+    // Управление клавиатурой
+    if (input.keys['ArrowLeft'] || input.keys['KeyA']) this.paddle.x -= 600 * dt;
+    if (input.keys['ArrowRight'] || input.keys['KeyD']) this.paddle.x += 600 * dt;
+    
+    // Управление пальцем/мышью (идеально за курсором)
+    if (input.isPointerDown) {
+      this.paddle.x = input.pointerX;
+    }
+
+    // Ограничение по краям
+    this.paddle.x = Math.max(this.paddle.w/2, Math.min(W - this.paddle.w/2, this.paddle.x));
+
+    // Физика мяча
+    this.ball.x += this.ball.vx * dt;
+    this.ball.y += this.ball.vy * dt;
+
+    if (this.ball.x - this.ball.r < 0) { this.ball.x = this.ball.r; this.ball.vx *= -1; sfx.hit(); }
+    if (this.ball.x + this.ball.r > W) { this.ball.x = W - this.ball.r; this.ball.vx *= -1; sfx.hit(); }
+    if (this.ball.y - this.ball.r < 0) { this.ball.y = this.ball.r; this.ball.vy *= -1; sfx.hit(); }
+
+    if (this.ball.y + this.ball.r > this.paddle.y && this.ball.y < this.paddle.y + this.paddle.h) {
+      if (this.ball.x > this.paddle.x - this.paddle.w/2 && this.ball.x < this.paddle.x + this.paddle.w/2 && this.ball.vy > 0) {
+        this.ball.vy = -Math.abs(this.ball.vy);
+        this.ball.vx += (this.ball.x - this.paddle.x) * 6;
+        this.ball.vx = Math.max(-450, Math.min(450, this.ball.vx));
+        sfx.hit();
+      }
+    }
+
+    for (let b of this.bricks) {
+      if (!b.alive) continue;
+      if (this.ball.x + this.ball.r > b.x && this.ball.x - this.ball.r < b.x + b.w &&
+          this.ball.y + this.ball.r > b.y && this.ball.y - this.ball.r < b.y + b.h) {
+        b.alive = false;
+        this.ball.vy *= -1;
+        this.score += 10;
+        sfx.eat();
+        break;
+      }
+    }
+
+    if (this.ball.y > H) {
+      sfx.die();
+      gameOver(this.score, this.name);
+    }
+  }
+  render() {
+    ctx.fillStyle = '#0b0c10';
+    ctx.fillRect(0, 0, W, H);
+
+    this.bricks.forEach(b => {
+      if (!b.alive) return;
+      ctx.fillStyle = b.color;
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#6366f1';
+    ctx.beginPath();
+    ctx.roundRect(this.paddle.x - this.paddle.w/2, this.paddle.y, this.paddle.w, this.paddle.h, 8);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(this.ball.x, this.ball.y, this.ball.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// ============ ИГРА: SPACE SHOOTER ============
+class ShooterGame {
+  constructor() {
+    this.name = 'shooter';
+    this.resize();
+    this.reset();
+  }
+  resize() {
+    if (!this.player) this.player = { x: W/2, y: H - 100 };
+    this.player.y = H - 100;
+  }
+  reset() {
+    this.player = { x: W/2, y: H - 100, w: 30 };
+    this.bullets = [];
+    this.enemies = [];
+    this.powerups = [];
+    this.spawnT = 0;
+    this.shootT = 0;
+    this.score = 0;
+    this.activePowerup = null;
+    this.powerupTimer = 0;
+  }
+  update(dt) {
+    const { taps } = input.consume();
+    
+    // Клавиатура
+    if (input.keys['ArrowLeft'] || input.keys['KeyA']) this.player.x -= 600 * dt;
+    if (input.keys['ArrowRight'] || input.keys['KeyD']) this.player.x += 600 * dt;
+    
+    // Следование за пальцем/мышью
+    if (input.isPointerDown) {
+      this.player.x = input.pointerX;
+    }
+
+    // Ограничение по краям
+    this.player.x = Math.max(20, Math.min(W - 20, this.player.x));
+
+    // Таймер улучшений
+    if (this.activePowerup) {
+      this.powerupTimer -= dt;
+      if (this.powerupTimer <= 0) {
+        this.activePowerup = null;
+        document.getElementById('powerupIndicator').classList.remove('active');
+      } else {
+        const ind = document.getElementById('powerupIndicator');
+        ind.classList.add('active');
+        ind.textContent = '⚡ ' + this.activePowerup.toUpperCase() + ' ' + Math.ceil(this.powerupTimer) + 's';
+      }
+    }
+
+    // Стрельба
+    this.shootT -= dt;
+    const isShooting = input.keys['Space'] || taps.length > 0 || input.isPointerDown;
+    if (isShooting && this.shootT <= 0) {
+      this.shootT = this.activePowerup === 'rapid' ? 0.08 : 0.2;
+      if (this.activePowerup === 'triple') {
+        this.bullets.push({ x: this.player.x, y: this.player.y - 20, vx: 0, vy: -700 });
+        this.bullets.push({ x: this.player.x, y: this.player.y - 20, vx: -200, vy: -700 });
+        this.bullets.push({ x: this.player.x, y: this.player.y - 20, vx: 200, vy: -700 });
+      } else {
+        this.bullets.push({ x: this.player.x, y: this.player.y - 20, vx: 0, vy: -700 });
+      }
+      sfx.jump();
+    }
+
+    this.bullets.forEach(b => { b.x += (b.vx || 0) * dt; b.y += b.vy * dt; });
+    this.bullets = this.bullets.filter(b => b.y > -20);
+
+    // Спавн врагов
+    this.spawnT += dt;
+    if (this.spawnT > 1.2) {
+      this.spawnT = 0;
+      this.enemies.push({ x: Math.random() * (W - 40) + 20, y: -20, vy: 150 + this.score * 1.5 });
+    }
+
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      e.y += e.vy * dt;
+      
+      if (e.y > H) { this.enemies.splice(i, 1); continue; }
+
+      if (Math.abs(e.x - this.player.x) < 30 && Math.abs(e.y - this.player.y) < 30) {
+        sfx.die(); return gameOver(this.score, this.name);
+      }
+
+      for (let j = this.bullets.length - 1; j >= 0; j--) {
+        const b = this.bullets[j];
+        if (Math.abs(e.x - b.x) < 20 && Math.abs(e.y - b.y) < 20) {
+          this.enemies.splice(i, 1);
+          this.bullets.splice(j, 1);
+          this.score += 10;
+          sfx.score();
+          
+          if (Math.random() < 0.15) {
+            const types = ['triple', 'shield', 'rapid'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            this.powerups.push({ x: e.x, y: e.y, vy: 100, type });
+          }
+          break;
+        }
+      }
+    }
+
+    for (let i = this.powerups.length - 1; i >= 0; i--) {
+      const p = this.powerups[i];
+      p.y += p.vy * dt;
+      
+      if (p.y > H) { this.powerups.splice(i, 1); continue; }
+      
+      if (Math.abs(p.x - this.player.x) < 30 && Math.abs(p.y - this.player.y) < 30) {
+        this.powerups.splice(i, 1);
+        sfx.powerup();
+        if (p.type === 'shield') { this.activePowerup = 'shield'; this.powerupTimer = 8; }
+        else if (p.type === 'triple') { this.activePowerup = 'triple'; this.powerupTimer = 8; }
+        else if (p.type === 'rapid') { this.activePowerup = 'rapid'; this.powerupTimer = 8; }
+      }
+    }
+  }
+  render() {
+    ctx.fillStyle = '#0b0c10';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = this.activePowerup === 'shield' ? '#22c55e' : '#3b82f6';
+    ctx.beginPath();
+    ctx.moveTo(this.player.x, this.player.y - 20);
+    ctx.lineTo(this.player.x - 20, this.player.y + 10);
+    ctx.lineTo(this.player.x + 20, this.player.y + 10);
+    ctx.fill();
+
+    if (this.activePowerup === 'shield') {
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(this.player.x, this.player.y, 30, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#fbbf24';
+    this.bullets.forEach(b => ctx.fillRect(b.x - 2, b.y - 10, 4, 15));
+
+    ctx.fillStyle = '#ef4444';
+    this.enemies.forEach(e => {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    this.powerups.forEach(p => {
+      ctx.fillStyle = p.type === 'triple' ? '#a855f7' : p.type === 'shield' ? '#22c55e' : '#f97316';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const icon = p.type === 'triple' ? 'x3' : p.type === 'shield' ? 'S' : '⚡';
+      ctx.fillText(icon, p.x, p.y);
+    });
+  }
+}
+
+// ============ СИСТЕМА ============
+let currentGame = null;
+let lastTime = 0;
+let rafId = null;
+
+const menuEl = document.getElementById('menu');
+const goEl = document.getElementById('gameover');
+const hudEl = document.getElementById('hud');
+const scoreEl = document.getElementById('scoreVal');
+const bestEl = document.getElementById('bestVal');
+const dpadEl = document.getElementById('dpad');
+
+function startGame(gameName) {
+  initAudio();
+  startMusic();
+  
+  menuEl.classList.add('hidden');
+  goEl.classList.add('hidden');
+  hudEl.classList.remove('hidden');
+  input.clear();
+  
+  dpadEl.classList.remove('active');
+  if (gameName === 'snake') {
+    currentGame = new SnakeGame();
+    dpadEl.classList.add('active');
+  }
+  else if (gameName === 'flappy') currentGame = new FlappyGame();
+  else if (gameName === 'breakout') currentGame = new BreakoutGame();
+  else if (gameName === 'shooter') currentGame = new ShooterGame();
+
+  currentGame.lastScore = -1;
+  lastTime = performance.now();
+  if (rafId) cancelAnimationFrame(rafId);
+  loop(lastTime);
+}
+
+function loop(time) {
+  if (!currentGame) return;
+  const dt = Math.min((time - lastTime) / 1000, 0.05);
+  lastTime = time;
+
+  ctx.clearRect(0, 0, W, H);
+  currentGame.update(dt);
+  
+  if (currentGame) {
+    currentGame.render();
+    if (currentGame.score !== currentGame.lastScore) {
+      currentGame.lastScore = currentGame.score;
+      scoreEl.textContent = currentGame.score;
+      bestEl.textContent = Math.max(getBest(currentGame.name), currentGame.score);
+    }
+  }
+
+  rafId = requestAnimationFrame(loop);
+}
+
+function gameOver(score, gameName) {
+  setBest(gameName, score);
+  currentGame = null;
+  if (rafId) cancelAnimationFrame(rafId);
+  stopMusic();
+  
+  document.getElementById('goScore').textContent = score;
+  document.getElementById('goTitle').textContent = score >= getBest(gameName) && score > 0 ? 'Новый рекорд!' : 'Игра окончена';
+  
+  hudEl.classList.add('hidden');
+  dpadEl.classList.remove('active');
+  document.getElementById('powerupIndicator').classList.remove('active');
+  goEl.classList.remove('hidden');
+}
+
+document.getElementById('btnRestart').addEventListener('click', () => {
+  if (window.lastPlayedGame) startGame(window.lastPlayedGame);
+});
+
+document.getElementById('btnMenu').addEventListener('click', () => {
+  goEl.classList.add('hidden');
+  menuEl.classList.remove('hidden');
+  currentGame = null;
+});
+
+document.querySelectorAll('.btn[data-game]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    window.lastPlayedGame = btn.dataset.game;
+    startGame(btn.dataset.game);
+  });
+});
+
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    this.beginPath();
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  };
+}
+
+resize();
+</script>
+</body>
+</html>
